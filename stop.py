@@ -1,7 +1,10 @@
-import serial
-import time
+import send
 
-arduino = serial.Serial('COM3', 9600, timeout=1)
-time.sleep(2)  # Wait for the connection to establish
+if send.startconnection() == 0:
+    exit()
 
-arduino.write(b"END")  # Send the message to set all motors to 0
+send.arduino.write(b"END")  # Send the message to set all motors to 0
+while send.arduino.readline().decode().rstrip() != "Done":
+    pass
+
+send.closeconnection()  # Save the zeroed positions to EEPROM and close

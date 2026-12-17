@@ -26,41 +26,30 @@ def solve(coordinateX, coordinateZ, strength, displacement):
     #coordinateZ = float(input("enter z: "))
     #h = float(input("enter displacement: "))
     h = displacement
-    #Decision = int(input("input band distance and find angle or input angle and find band distance? 1 or 2: "))
-    # Hardcode decision
-    Decision = 1
     angle = 0
-    solution = aproximate(p,A,m,k,u,h,g,r,Decision,coordinateX,coordinateZ, strength)
-    if Decision == 1:
-        T1 =0
-        N1=0
-        T2=0
-        N2=0
-        for i in range(0,len(solution)):
-            if abs(solution[0][1]-solution[i][1]) <=1:
-                T1 = T1 + solution[i][1]
-                N1=N1+1
-            else:
-                T2 = T2 + solution[i][1]
-                N2=N2+1
-        if N1!=0:
-            Angle1=T1/N1
-            #print("one angle is ",Angle1)
-        if N2!=0:
-            Angle2=T2/N2
-            #print("one angle is",Angle2)
+    solution = aproximate(p,A,m,k,u,h,g,r,coordinateX,coordinateZ, strength)
+    T1 =0
+    N1=0
+    T2=0
+    N2=0
+    for i in range(0,len(solution)):
+        if abs(solution[0][1]-solution[i][1]) <=1:
+            T1 = T1 + solution[i][1]
+            N1=N1+1
         else:
-            Angle2 = 0
-        if N2 == 0 and N1 ==0:
-            print("no solution")
-        return [Angle1, Angle2]
-    if Decision ==2:
-        x = solution
-        if x <=0.5:
-            #print("band extension needed is",x)
-            return x
-        else:
-            print("no solution within range")
+            T2 = T2 + solution[i][1]
+            N2=N2+1
+    if N1!=0:
+        Angle1=T1/N1
+        #print("one angle is ",Angle1)
+    if N2!=0:
+        Angle2=T2/N2
+        #print("one angle is",Angle2)
+    else:
+        Angle2 = 0
+    if N2 == 0 and N1 ==0:
+        print("no solution")
+    return [Angle1, Angle2]
 def model(p,A,a,m,k,x,u,h,g,r):
     err = 0
     Vy=0
@@ -109,52 +98,26 @@ def model(p,A,a,m,k,x,u,h,g,r):
     else:
         return 0
 
-def aproximate(p,A,m,k,u,h,g,r,Decision,coordinateX,coordinateZ, strength):
+def aproximate(p,A,m,k,u,h,g,r,coordinateX,coordinateZ, strength):
     global x
     global maxs
     maxs =0 #max distance
-    if Decision == 1:
-        List=[]
-        #x = float(input("enter band distance: "))
-        x = strength
-        Displacement = (coordinateX**2+coordinateZ**2)**(1/2)
-        print("distance needed",Displacement)
-        for i in range(0,int(90/angleaccuracy+1)):
-            Values2=[]
-            angle=i*angleaccuracy
-            value = model(p,A,math.radians(angle),m,k,x,u,h,g,r)
-            if abs(value - Displacement)<=tolerance:
-                Values2.append(value)
-                Values2.append(angle)
-                List.append(Values2)
-            if maxs < value:
-                maxs=value
-        return List
-       
-    else:
-        selectedangle = 0
-        print("this shouldn't ever be ran")
-        a = math.radians(float(selectedangle))
-        Displacement = (coordinateX**2+coordinateZ**2)**(1/2)
-        x1 = 0
-        x2 = 0.5
-        i=0
-        x = (x1+x2)/2
-        value = model(p,C,A,a,m,k,x,u,h,g,r)
-        print("distance needed",Displacement)
-        while round(value,2) != round(Displacement,2) and i <=4000:
+    List=[]
+    #x = float(input("enter band distance: "))
+    x = strength
+    Displacement = (coordinateX**2+coordinateZ**2)**(1/2)
+    print("distance needed",Displacement)
+    for i in range(0,int(90/angleaccuracy+1)):
+        Values2=[]
+        angle=i*angleaccuracy
+        value = model(p,A,math.radians(angle),m,k,x,u,h,g,r)
+        if abs(value - Displacement)<=tolerance:
+            Values2.append(value)
+            Values2.append(angle)
+            List.append(Values2)
+        if maxs < value:
+            maxs=value
+    return List
 
-            i = i +1
-            if value < Displacement:
-                x1 = x
-            if value> Displacement:
-                x2 = x
-            x = (x1+x2)/2
-            value = model(p,A,a,m,k,x,u,h,g,r)
-           
-       
-        if i >=4000:
-            print("Unable to aproximate. Value for extension may work and be used but distance may not round to the same 1cm")
-        return x
 if __name__ == "__main__":
     print(solve(15,20,0.1,0))    

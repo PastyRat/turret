@@ -23,7 +23,16 @@ def send(xzangle, finalangle, extension):
         line = arduino.readline().decode().rstrip()
         print(line)
         if line == "Done":
-            break
+            return 0
+
+
+# Tell the Arduino to save its positions to EEPROM, then close the port
+def closeconnection():
+    global arduino
+    arduino.write(b"STOP")
+    time.sleep(3) #Give the arduino time to save.
+    arduino.close()
+
 if __name__ == "__main__":
     # Test
     xzangle = 0.0  # Replace with your calculated xz angle
@@ -31,3 +40,4 @@ if __name__ == "__main__":
     extension = 0.0  # Replace with your calculated extension
     startconnection()
     send(xzangle, finalangle, extension)
+    closeconnection()

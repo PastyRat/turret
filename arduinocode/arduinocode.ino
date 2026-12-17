@@ -1,4 +1,5 @@
 #include <AccelStepper.h>
+#include <EEPROM.h>
 #define MotorInterfaceType 1
 #define STEP_PIN_XY 2
 #define DIR_PIN_XY 3
@@ -11,6 +12,33 @@
 AccelStepper stepper(MotorInterfaceType, STEP_PIN_XY, DIR_PIN_XY); //XY angle
 AccelStepper stepper2(MotorInterfaceType, STEP_PIN_Z, DIR_PIN_Z); //Z angle
 AccelStepper stepper3(MotorInterfaceType, STEP_PIN_EXTENSION, DIR_PIN_EXTENSION); //Extension
+
+// Opening the serial port from Python resets the Arduino, which would reset
+// AccelStepper's position counters to 0 even though the motors haven't moved.
+// To keep moves the same after a reset, we save to EEPROM
+#define POSITION_MAGIC 0x54525254UL // Marks EEPROM as holding valid positions
+struct SavedPositions {
+  unsigned long magic;
+  long xy;
+  long z;
+  long extension;
+};
+
+void savePositions() {
+  SavedPositions p = {POSITION_MAGIC, stepper.currentPosition(), stepper2.currentPosition(), stepper3.currentPosition()};
+  EEPROM.put(0, p); // put() only writes bytes that changed, so this is cheap on EEPROM wear
+}
+
+void loadPositions() {
+  SavedPositions p;
+  EEPROM.get(0, p);
+  if (p.magic == POSITION_MAGIC) {
+    stepper.setCurrentPosition(p.xy);
+    stepper2.setCurrentPosition(p.z);
+    stepper3.setCurrentPosition(p.extension);
+  }
+  // Otherwise EEPROM is blank (first run), so assume the motors are at 0
+}
 
 // 5000 steps == 1 rotation so 1 degree = (5000/360) steps
 int moveXY(float angle) {
@@ -36,13 +64,11 @@ void setup() {
   Serial.begin(9600);
   stepper.setMaxSpeed(1000);
   stepper.setAcceleration(500);
-  stepper.moveTo(0);
   stepper2.setMaxSpeed(1000);
   stepper2.setAcceleration(500);
-  stepper2.moveTo(0);
   stepper3.setMaxSpeed(1000);
   stepper3.setAcceleration(500);
-  stepper3.moveTo(0);
+  loadPositions(); // Restore where the motors were before the reset
 }
 
 void loop() {
@@ -51,6 +77,12 @@ void loop() {
     msg.trim();
     Serial.print("Recieved: ");
     Serial.println(msg);
+    if (msg == "STOP") {
+      // Python script is ending, save current position.
+      savePositions();
+      Serial.println("Saved");
+      return;
+    }
     if (msg == "END") {
       stepper.moveTo(0);
       stepper2.moveTo(0);
@@ -93,12 +125,13 @@ void loop() {
     moveXY(xy);
     moveZ(z);
     extend(extension);
-    while (stepper.distanceToGo() != 0 || stepper2.distanceToGo() != 0 || stepper3.distanceToGo() != 0) {
-        stepper.run();
-        stepper2.run();
-        stepper3.run();
-      }
-    Serial.println("Done");
     }
+    // Run the motors for both normal moves and END
+    while (stepper.distanceToGo() != 0 || stepper2.distanceToGo() != 0 || stepper3.distanceToGo() != 0) {
+      stepper.run();
+      stepper2.run();
+      stepper3.run();
+    }
+    Serial.println("Done");
   }
 }
